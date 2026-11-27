@@ -1,0 +1,1363 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>變動的大地 · 大地地質探勘員互動解謎遊戲</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入 Inter 與 Noto Sans TC 字體 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+
+  <script>
+    // 配置明亮清新的自然科學探勘視覺主題
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans TC"', 'system-ui', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          },
+          colors: {
+            earth: {
+              50: '#f2fbf7',
+              100: '#dff5ec',
+              200: '#c0ead9',
+              500: '#0d9488',
+              600: '#0f766e',
+              700: '#115e59'
+            },
+            skygeo: {
+              50: '#f0f9ff',
+              100: '#e0f2fe',
+              500: '#0284c7',
+              600: '#0369a1'
+            },
+            ambergeo: {
+              50: '#fffbeb',
+              100: '#fef3c7',
+              500: '#d97706',
+              600: '#b45309'
+            }
+          },
+          keyframes: {
+            popIn: {
+              '0%': { opacity: '0', transform: 'translateY(8px) scale(0.99)' },
+              '100%': { opacity: '1', transform: 'translateY(0) scale(1)' }
+            },
+            gentleFloat: {
+              '0%, 100%': { transform: 'translateY(0px)' },
+              '50%': { transform: 'translateY(-5px)' }
+            }
+          },
+          animation: {
+            popIn: 'popIn 0.28s ease-out forwards',
+            gentleFloat: 'gentleFloat 3.2s ease-in-out infinite'
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* 清新自然科學背景紋理 */
+    .nature-bg {
+      background-color: #f4f9f7;
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(13, 148, 136, 0.12), transparent 36%),
+        radial-gradient(circle at 88% 14%, rgba(2, 132, 199, 0.11), transparent 38%),
+        radial-gradient(circle at 50% 95%, rgba(217, 119, 6, 0.08), transparent 42%);
+    }
+  </style>
+</head>
+<body class="nature-bg text-slate-800 font-sans min-h-screen antialiased selection:bg-earth-200 selection:text-earth-700">
+  <!-- 頂部導覽與探勘總部標頭 -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-emerald-900/10 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-earth-500 via-skygeo-500 to-ambergeo-500 p-[2px] shadow-md shrink-0">
+          <div class="w-full h-full bg-white rounded-[14px] flex items-center justify-center text-xl">
+            🧭
+          </div>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-earth-100 text-earth-700 border border-earth-200">
+              國小自然六上 · 第3單元
+            </span>
+            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-skygeo-100 text-skygeo-600 border border-skygeo-200">
+              非線性 4 關自由跳關
+            </span>
+          </div>
+          <h1 class="text-base sm:text-xl font-black text-slate-900 tracking-tight truncate mt-0.5">
+            變動的大地：大地地質探勘員互動解謎遊戲
+          </h1>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="btnToggleAgentPanel" type="button"
+          class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-skygeo-50 hover:bg-skygeo-100 text-skygeo-600 border border-skygeo-200 transition flex items-center gap-1.5 cursor-pointer">
+          <span>🤖</span>
+          <span id="agentPanelBtnText">Agent 設計與教材對照檢視面板</span>
+        </button>
+
+        <button id="btnResetAll" type="button"
+          class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-ambergeo-50 hover:bg-ambergeo-100 text-ambergeo-600 border border-ambergeo-200 transition flex items-center gap-1.5 cursor-pointer">
+          <span>↺</span>
+          <span>重置探勘進度</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 即時通知橫幅（取代 alert） -->
+  <div id="toastNotice" class="fixed bottom-5 right-5 z-50 max-w-md hidden">
+    <div id="toastCard" class="px-4 py-3 rounded-2xl shadow-xl border bg-white text-slate-800 flex items-start gap-2.5 text-xs sm:text-sm font-semibold">
+      <span id="toastSymbol" class="text-base shrink-0">💡</span>
+      <p id="toastText" class="leading-relaxed"></p>
+    </div>
+  </div>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- Agent 設計與教材對照檢視面板（可切換展開/收合） -->
+    <section id="agentInspectPanel" class="hidden bg-white border-2 border-skygeo-200 rounded-3xl p-5 sm:p-6 shadow-md space-y-4 animate-popIn">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
+        <div>
+          <span class="text-xs font-extrabold uppercase tracking-wider text-skygeo-600">Agent 知識拆解與課程對照透明化</span>
+          <h2 class="text-lg font-extrabold text-slate-900 mt-0.5">
+            Agent 設計與教材對照檢視面板（自然六上第3單元：變動的大地）
+          </h2>
+        </div>
+        <button id="btnCloseAgentPanel" type="button"
+          class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">
+          收合面板 ✕
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs sm:text-sm">
+        <div class="p-4 rounded-2xl bg-earth-50 border border-earth-200 space-y-1.5">
+          <div class="font-extrabold text-earth-700">1. 教材範圍與知識萃取</div>
+          <p class="text-slate-700 leading-relaxed">
+            嚴格依據《115國小自然6上課本第3單元（P.68～99、拉頁）》與《習作第3單元（P.28～39）》萃取核心概念：流水三作用與坡度水量、河段/曲流/海岸地形、岩石礦物與硬度/用途/風化土壤、地層化石與臺灣地史證據。
+          </p>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-skygeo-50 border border-skygeo-200 space-y-1.5">
+          <div class="font-extrabold text-skygeo-600">2. 非線性 4 關卡設計邏輯</div>
+          <p class="text-slate-700 leading-relaxed">
+            將 4 大主題轉化為獨立關卡，學生可依興趣或課堂任務<strong>自由點選任一關卡作答，不必照 1→2→3→4 順序</strong>，每關皆融合模擬操作、配對或情境推理，並標註對應課本與習作頁碼。
+          </p>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-ambergeo-50 border border-ambergeo-200 space-y-1.5">
+          <div class="font-extrabold text-ambergeo-600">3. 終極破關門檻機制</div>
+          <p class="text-slate-700 leading-relaxed">
+            關卡順序自由，但<strong>最終破關採取「全數完成（4/4）」門檻</strong>。未完成前會明確列出缺少的關卡與跳轉捷徑；4 關全過後解鎖「終極破關驗證：解鎖臺灣大地變動檔案館」與認證證書。
+          </p>
+        </div>
+      </div>
+
+      <!-- 4 關卡教材頁碼對照表 -->
+      <div class="overflow-x-auto rounded-2xl border border-slate-200">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead class="bg-slate-50 text-slate-700 font-bold">
+            <tr>
+              <th class="py-2.5 px-4 border-b border-slate-200">關卡</th>
+              <th class="py-2.5 px-4 border-b border-slate-200">核心知識點</th>
+              <th class="py-2.5 px-4 border-b border-slate-200">對應課本 / 習作頁碼</th>
+              <th class="py-2.5 px-4 border-b border-slate-200">互動解謎形式</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 text-slate-700">
+            <tr>
+              <td class="py-2.5 px-4 font-bold text-earth-700">第 1 關</td>
+              <td class="py-2.5 px-4">流水侵蝕/搬運/堆積、坡度與水量影響、壺穴/簾幕式瀑布/溝紋與土石流災害</td>
+              <td class="py-2.5 px-4 font-mono text-xs">課本 P.70～75、習作 P.28</td>
+              <td class="py-2.5 px-4">坡度水量沖刷模擬器 ＋ 3 題情境與災害判斷</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 px-4 font-bold text-skygeo-600">第 2 關</td>
+              <td class="py-2.5 px-4">河流上/中/下游特徵與沉積物、曲流凹岸侵蝕/凸岸堆積/牛軛湖、海蝕與海積地形</td>
+              <td class="py-2.5 px-4 font-mono text-xs">課本 P.76～81、拉頁、習作 P.29～31</td>
+              <td class="py-2.5 px-4">河段與曲流特徵配對 ＋ 海蝕／海積地形分類</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 px-4 font-bold text-ambergeo-600">第 3 關</td>
+              <td class="py-2.5 px-4">岩石與礦物組成/三類成因、互相刻劃硬度比較、生活應用、風化與土壤組成</td>
+              <td class="py-2.5 px-4 font-mono text-xs">課本 P.84～93、習作 P.32～35</td>
+              <td class="py-2.5 px-4">虛擬礦物刻劃硬度實驗 ＋ 成因、用途與土壤解謎</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 px-4 font-bold text-indigo-700">第 4 關</td>
+              <td class="py-2.5 px-4">沉積岩中化石定義、實體與生痕化石、古環境推論與左鎮菜寮溪海陸變遷證據</td>
+              <td class="py-2.5 px-4 font-mono text-xs">課本 P.94～95、習作 P.36～37、P.39</td>
+              <td class="py-2.5 px-4">化石分類與地層線索推理 ＋ 臺灣地史證據判讀</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 遊戲情境任務卡與整體進度看板 -->
+    <section class="bg-white border border-emerald-900/10 rounded-3xl p-5 sm:p-6 shadow-sm space-y-5">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="space-y-1.5 max-w-3xl">
+          <div class="inline-flex items-center gap-2 text-xs font-extrabold text-earth-700 bg-earth-50 border border-earth-200 px-3 py-1 rounded-full">
+            <span>🎒 任務簡報 · 變動的大地調查總部</span>
+          </div>
+          <h2 class="text-xl sm:text-2xl font-black text-slate-900">
+            你好，大地地質探勘員！臺灣大地變動線索等待你的解密
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            來自「變動的大地調查總部」的委託：從山區流水與坡度沖刷、河川曲流與海岸地貌、岩石礦物與土壤，到地層中的古生物化石，處處藏著大地變動的線索。你可以<strong>自由挑選任一關卡開始解謎</strong>，完成全部 <strong>4 關</strong>後，即可啟動「終極破關驗證：解鎖臺灣大地變動檔案館」！
+          </p>
+        </div>
+
+        <!-- 進度徽章統計卡 -->
+        <div class="bg-earth-50 border border-earth-200 rounded-2xl px-5 py-3.5 shrink-0 flex items-center justify-between lg:flex-col lg:items-end gap-2">
+          <div class="text-xs font-bold text-earth-700">探勘關卡進度</div>
+          <div class="text-2xl font-black text-slate-900">
+            <span id="progressCountNum" class="text-earth-600">0</span> <span class="text-base font-bold text-slate-500">/ 4 關完成</span>
+          </div>
+          <div id="progressStatusTag" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white text-slate-600 border border-earth-200">
+            自由跳關進行中
+          </div>
+        </div>
+      </div>
+
+      <!-- 進度條 -->
+      <div class="space-y-1.5">
+        <div class="w-full h-3 rounded-full bg-slate-100 overflow-hidden border border-slate-200/70">
+          <div id="mainProgressBar" class="h-full bg-gradient-to-r from-earth-500 via-skygeo-500 to-ambergeo-500 transition-all duration-500 rounded-full" style="width: 0%;"></div>
+        </div>
+        <div class="flex items-center justify-between text-[11px] text-slate-500 font-medium">
+          <span>💡 提示：4 個關卡可依任何順序挑戰，每關通過後會亮起「已完成」徽章</span>
+          <span id="mainProgressPct">0%</span>
+        </div>
+      </div>
+
+      <!-- 4 個獨立關卡徽章與快速切換卡片 -->
+      <div id="levelSelectorGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 pt-1">
+        <!-- 由 JavaScript 動態渲染 4 張關卡卡片 -->
+      </div>
+    </section>
+
+    <!-- 當前關卡互動解謎舞台 -->
+    <section id="activeStageContainer" class="bg-white border border-emerald-900/10 rounded-3xl p-5 sm:p-7 shadow-md space-y-6 animate-popIn">
+      <!-- 由 JavaScript 動態渲染第 1～4 關的專屬互動解謎介面 -->
+    </section>
+
+    <!-- 終極破關驗證區：解鎖臺灣大地變動檔案館 -->
+    <section id="finalArchiveSection" class="rounded-3xl border-2 p-5 sm:p-7 transition-all duration-300 bg-white border-slate-200 shadow-sm space-y-4">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="space-y-1.5">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="archiveLockBadge" class="text-xs font-extrabold px-3 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+              🔒 尚未解鎖 · 需完成全部 4 關
+            </span>
+            <span class="text-xs font-semibold text-slate-500">
+              已完成 <strong id="archiveDoneText" class="text-slate-800">0</strong> / 4 關
+            </span>
+          </div>
+          <h2 class="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2">
+            <span>🏛️ 終極破關驗證：解鎖臺灣大地變動檔案館</span>
+          </h2>
+          <p id="archiveDescText" class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            完成第 1 關至第 4 關全部知識解謎後，即可啟動「終極破關驗證」，通過綜合大地線索檢核並頒發「大地變動探勘認證」！
+          </p>
+        </div>
+
+        <button id="btnOpenFinalVerification" type="button"
+          class="px-5 py-3.5 rounded-2xl font-extrabold text-sm transition shrink-0 flex items-center justify-center gap-2 cursor-pointer bg-slate-200 hover:bg-slate-300 text-slate-700 border border-slate-300">
+          <span id="finalBtnIcon">🔒</span>
+          <span id="finalBtnText">終極破關：解鎖臺灣大地變動檔案館</span>
+        </button>
+      </div>
+
+      <!-- 未完成時的缺關提示與一鍵跳轉按鈕 -->
+      <div id="missingLevelsBox" class="hidden p-4 rounded-2xl bg-ambergeo-50 border border-ambergeo-200 text-ambergeo-600 text-xs sm:text-sm space-y-2.5">
+        <!-- 由 JavaScript 動態填入缺少的關卡與跳轉按鈕 -->
+      </div>
+
+      <!-- 4 關全數完成後展開的「終極破關驗證」作答與檔案館認證區 -->
+      <div id="finalVerificationWorkbench" class="hidden pt-4 border-t border-emerald-200 space-y-5">
+        <div class="p-4 sm:p-5 rounded-2xl bg-earth-50 border border-earth-200 space-y-4">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <span class="text-xs font-extrabold px-3 py-1 rounded-full bg-earth-600 text-white">
+              最終綜合線索驗證（4 關全通關特別任務）
+            </span>
+            <span class="text-xs font-bold text-earth-700">課本 P.70～99 / 習作 P.28～39 綜合統整</span>
+          </div>
+          <h3 class="text-base sm:text-lg font-extrabold text-slate-900">
+            請完成下列兩項「臺灣大地變動檔案館」最終核心線索確認：
+          </h3>
+
+          <!-- 綜合驗證 1 -->
+          <div class="bg-white rounded-2xl p-4 border border-earth-200/80 space-y-2">
+            <label for="finalClue1Select" class="block text-xs sm:text-sm font-bold text-slate-800">
+              線索 A（流水、河道與海岸變動）：下列哪一組敘述完全符合教材對大地變動的說明？
+            </label>
+            <select id="finalClue1Select"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 focus:border-earth-500 outline-none text-xs sm:text-sm text-slate-800 cursor-pointer">
+              <option value="">-- 請選擇正確敘述 --</option>
+              <option value="correct">曲流凹岸因水流較急、侵蝕強而後退，凸岸因水流較緩、堆積強而形成凸出河岸；海岸則有海蝕地形（如海蝕崖、海蝕平臺、海蝕溝、海蝕拱門）與海積地形（如沙灘、礫石灘、沙洲、沙嘴）</option>
+              <option value="wrong1">曲流凸岸水流最快、侵蝕最強，凹岸水流最慢、只會形成海蝕拱門</option>
+              <option value="wrong2">河流上游以堆積為主且河邊多細泥沙，下游地勢最陡峭且瀑布最多</option>
+            </select>
+          </div>
+
+          <!-- 綜合驗證 2 -->
+          <div class="bg-white rounded-2xl p-4 border border-earth-200/80 space-y-2">
+            <label for="finalClue2Select" class="block text-xs sm:text-sm font-bold text-slate-800">
+              線索 B（岩石、礦物、土壤與化石）：下列哪一項最能完整串聯本單元地質與古生物證據？
+            </label>
+            <select id="finalClue2Select"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 focus:border-earth-500 outline-none text-xs sm:text-sm text-slate-800 cursor-pointer">
+              <option value="">-- 請選擇正確敘述 --</option>
+              <option value="wrong1">礦物是由岩石組成的，而化石是遠古時代的礦物，與岩層年代無關</option>
+              <option value="correct">岩石由礦物組成並分火成岩、沉積岩、變質岩；風化碎屑與腐化生物遺體形成土壤；沉積岩中的化石可推斷古生物與古環境（如菜寮溪陸相與海相化石有助推測臺灣過去曾與古老中國大陸陸地相連）</option>
+              <option value="wrong2">互相刻劃時表面留下凹痕、產生粉末的礦物代表硬度比另一種礦物大</option>
+            </select>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <button id="btnSubmitFinalVerification" type="button"
+              class="px-5 py-3 rounded-xl bg-gradient-to-r from-earth-600 to-skygeo-600 hover:from-earth-500 hover:to-skygeo-500 text-white font-extrabold text-sm shadow-md transition cursor-pointer">
+              完成終極破關驗證並領取認證
+            </button>
+            <span id="finalVerifyFeedback" class="text-xs sm:text-sm font-bold"></span>
+          </div>
+        </div>
+
+        <!-- 認證證書與檔案館總覽卡（驗證通過後顯示） -->
+        <div id="archiveCertificateCard" class="hidden p-6 rounded-3xl bg-gradient-to-br from-earth-50 via-white to-skygeo-50 border-2 border-earth-500 shadow-lg space-y-4 animate-popIn">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-14 h-14 rounded-2xl bg-earth-600 text-white flex items-center justify-center text-2xl shadow animate-gentleFloat">
+                🏅
+              </div>
+              <div>
+                <span class="text-xs font-extrabold uppercase tracking-wider text-earth-700">臺灣大地變動檔案館 · 正式解鎖</span>
+                <h3 class="text-xl sm:text-2xl font-black text-slate-900">
+                  大地變動探勘認證證書
+                </h3>
+              </div>
+            </div>
+            <span class="text-xs font-bold px-3 py-1 rounded-full bg-earth-100 text-earth-700 border border-earth-300">
+              ✓ 4/4 關卡全數達成
+            </span>
+          </div>
+
+          <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+            茲證明<strong>大地地質探勘員</strong>已完成國小自然六上第3單元「變動的大地」全部 4 個探勘關卡與最終綜合線索驗證，成功解鎖「臺灣大地變動檔案館」！以下為你的四大檔案庫重點摘要：
+          </p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+            <div class="p-3.5 rounded-2xl bg-white border border-earth-200">
+              <div class="font-extrabold text-earth-700">檔案一：流水與坡度（課本 P.70～75、習作 P.28）</div>
+              <p class="text-slate-600 mt-1">侵蝕、搬運、堆積作用；坡度愈陡、水量愈大，侵蝕搬運愈強、流失愈快，細小砂石搬運堆積較遠；形成壺穴、簾幕式瀑布、溝紋，大雨易致土石流或地基掏空。</p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-white border border-skygeo-200">
+              <div class="font-extrabold text-skygeo-600">檔案二：河道曲流與海岸（課本 P.76～81、拉頁、習作 P.29～31）</div>
+              <p class="text-slate-600 mt-1">上游湍急侵蝕多大型石頭，中游彎曲有鵝卵石，下游平緩堆積多泥沙與三角洲；曲流凹岸侵蝕、凸岸堆積，截斷淤塞成牛軛湖；海蝕地形與海積地形各有特色。</p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-white border border-ambergeo-200">
+              <div class="font-extrabold text-ambergeo-600">檔案三：岩石、礦物與土壤（課本 P.84～93、習作 P.32～35）</div>
+              <p class="text-slate-600 mt-1">岩石由礦物組成，分火成岩、沉積岩、變質岩；互相刻劃留凹痕/粉末者硬度較小；應用於建材、飾品、鉛筆心、火藥等；風化碎屑與腐化生物遺體形成土壤。</p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-white border border-indigo-200">
+              <div class="font-extrabold text-indigo-700">檔案四：地層中的化石（課本 P.94～95、習作 P.36～37、P.39）</div>
+              <p class="text-slate-600 mt-1">化石是沉積岩中遠古生物遺骸或遺跡，分實體化石與生痕化石；可推論古生物與古環境，如山壁扇貝化石曾處海洋，左鎮菜寮溪化石有助推測臺灣曾與古老中國大陸相連。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    /**
+     * 第3單元「變動的大地」4 個獨立關卡資料定義
+     * 嚴格依據提供的課本與習作範圍設計，支援非線性自由跳關。
+     */
+    const QUEST_LEVELS = [
+      {
+        id: 'q1',
+        number: 1,
+        badgeTitle: '第 1 關 · 流水與坡度實驗室',
+        shortTopic: '流水作用、坡度水量與地景災害',
+        pagesRef: '對應課本 P.70～75、習作 P.28',
+        icon: '🌊',
+        accentClass: 'earth',
+        title: '第 1 關：流水與坡度實驗室',
+        intro: '山區豪雨後土石容易鬆動滑落，河床長期受水流沖刷也會刻出特殊地景。請先操作「小土堆坡度與水量模擬器」，再完成下方 3 題探勘判斷！',
+        hint: '小土堆坡度愈陡、水量愈大，侵蝕與搬運愈強、流失愈快，細小砂石會被帶到較遠或地勢較低處；基隆河壺穴、十分瀑布與田寮月世界溝紋皆與流水侵蝕有關，大雨則可能引發土石流或溪邊建築地基掏空。'
+      },
+      {
+        id: 'q2',
+        number: 2,
+        badgeTitle: '第 2 關 · 河道與海岸地貌巡禮',
+        shortTopic: '上中下游、曲流與海蝕／海積地形',
+        pagesRef: '對應課本 P.76～81、拉頁、習作 P.29～31',
+        icon: '🏞️',
+        accentClass: 'skygeo',
+        title: '第 2 關：河道與海岸地貌巡禮',
+        intro: '沿著河流從上游走到下游，再來到海岸線！請完成「河流上中下游與曲流線索配對」以及「海蝕 vs. 海積地形分類」，解開水岸地貌密碼。',
+        hint: '上游湍急、以侵蝕為主、多大型石頭；中游流速漸緩、河道彎曲、多鵝卵石；下游平緩、以堆積為主、多泥沙與三角洲。曲流凹岸侵蝕強、凸岸堆積強。海蝕地形包含海蝕崖、海蝕平臺、海蝕溝、海蝕拱門；海積地形包含沙灘、礫石灘、沙洲、沙嘴。'
+      },
+      {
+        id: 'q3',
+        number: 3,
+        badgeTitle: '第 3 關 · 岩石、礦物與土壤密碼',
+        shortTopic: '成因分類、刻劃硬度、應用與土壤',
+        pagesRef: '對應課本 P.84～93、習作 P.32～35',
+        icon: '💎',
+        accentClass: 'ambergeo',
+        title: '第 3 關：岩石、礦物與土壤密碼',
+        intro: '地底與地表藏著豐富的岩石、礦物與土壤線索。先進行「虛擬礦物刻劃硬度比大小」，再回答岩石成因、生活應用與土壤組成的探勘題目！',
+        hint: '岩石由一種或一種以上礦物組成，依成因分火成岩（花崗岩、玄武岩、安山岩）、沉積岩（石灰岩、砂岩、頁岩）、變質岩（大理岩、板岩）。互相刻劃時，留下凹痕/劃痕或產生粉末者硬度較小；土壤由風化岩石碎屑與腐化分解的動植物遺體混合而成。'
+      },
+      {
+        id: 'q4',
+        number: 4,
+        badgeTitle: '第 4 關 · 地層中的遠古密碼——化石',
+        shortTopic: '實體/生痕化石與古環境地史推論',
+        pagesRef: '對應課本 P.94～95、習作 P.36～37、P.39',
+        icon: '🦴',
+        accentClass: 'indigo',
+        title: '第 4 關：地層中的遠古密碼——化石',
+        intro: '沉積岩中的化石記錄了遠古生物與大地變遷的歷史！請完成「化石類型與科學價值判讀」以及「山壁扇貝與左鎮菜寮溪化石線索推理」。',
+        hint: '化石是遠古時代生物遺留在沉積岩中的遺骸或活動痕跡，分為實體化石（骨骼、外殼、枝葉等）與生痕化石（模體、鑄型、軟體印痕或生物活動痕跡）。山壁扇貝化石可推測古時可能在海裡；左鎮菜寮溪出土古象、古鹿等陸相與貝殼、魚類等海相化石，有助判斷臺灣過去曾與古老中國大陸陸地相連。'
+      }
+    ];
+
+    /**
+     * 遊戲狀態管理
+     */
+    const gameState = {
+      activeLevelId: 'q1',
+      completedLevels: new Set(),
+      finalUnlockedOpen: false,
+      certificateEarned: false,
+      // 第 1 關模擬器狀態
+      simSlope: 'steep', // 'gentle' | 'steep'
+      simWater: 'large', // 'small' | 'large'
+      // 第 3 關刻劃實驗狀態
+      scratchPair: 'quartz_talc' // 'quartz_talc' | 'coin_talc' | 'quartz_coin'
+    };
+
+    /**
+     * 顯示通知訊息（取代 alert）
+     */
+    function notifyToast(message, type = 'info') {
+      const wrap = document.getElementById('toastNotice');
+      const card = document.getElementById('toastCard');
+      const sym = document.getElementById('toastSymbol');
+      const txt = document.getElementById('toastText');
+
+      const palette = {
+        info: { cls: 'bg-white border-skygeo-500 text-slate-800', icon: '💡' },
+        success: { cls: 'bg-earth-50 border-earth-500 text-earth-700', icon: '✅' },
+        warn: { cls: 'bg-ambergeo-50 border-ambergeo-500 text-ambergeo-600', icon: '⚠️' }
+      };
+
+      const chosen = palette[type] || palette.info;
+      card.className = `px-4 py-3 rounded-2xl shadow-xl border flex items-start gap-2.5 text-xs sm:text-sm font-semibold ${chosen.cls}`;
+      sym.textContent = chosen.icon;
+      txt.textContent = message;
+
+      wrap.classList.remove('hidden');
+      clearTimeout(notifyToast._timer);
+      notifyToast._timer = setTimeout(() => {
+        wrap.classList.add('hidden');
+      }, 3400);
+    }
+
+    /**
+     * HTML 跳脫處理
+     */
+    function esc(str = '') {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /**
+     * 更新整體進度條、徽章與終極破關區塊狀態
+     */
+    function refreshProgressAndArchive() {
+      const total = QUEST_LEVELS.length;
+      const done = gameState.completedLevels.size;
+      const pct = Math.round((done / total) * 100);
+
+      document.getElementById('progressCountNum').textContent = done;
+      document.getElementById('mainProgressBar').style.width = `${pct}%`;
+      document.getElementById('mainProgressPct').textContent = `${pct}%`;
+      document.getElementById('archiveDoneText').textContent = done;
+
+      const statusTag = document.getElementById('progressStatusTag');
+      const lockBadge = document.getElementById('archiveLockBadge');
+      const descText = document.getElementById('archiveDescText');
+      const finalBtn = document.getElementById('btnOpenFinalVerification');
+      const finalIcon = document.getElementById('finalBtnIcon');
+      const finalText = document.getElementById('finalBtnText');
+      const archiveSec = document.getElementById('finalArchiveSection');
+      const missingBox = document.getElementById('missingLevelsBox');
+      const workbench = document.getElementById('finalVerificationWorkbench');
+
+      if (done === total) {
+        statusTag.textContent = '🎉 4/4 全數完成 · 可解鎖檔案館！';
+        statusTag.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-earth-600 text-white';
+
+        archiveSec.className = 'rounded-3xl border-2 p-5 sm:p-7 transition-all duration-300 bg-gradient-to-br from-white to-earth-50/70 border-earth-500 shadow-md space-y-4';
+        lockBadge.textContent = '🔓 已解鎖 · 4 關全數完成';
+        lockBadge.className = 'text-xs font-extrabold px-3 py-1 rounded-full bg-earth-100 text-earth-700 border border-earth-300';
+        descText.textContent = '太厲害了！你已完成全部 4 個關卡，現在可以啟動「終極破關驗證」，確認兩項核心大地線索並領取探勘認證！';
+
+        finalBtn.className = 'px-5 py-3.5 rounded-2xl font-extrabold text-sm transition shrink-0 flex items-center justify-center gap-2 cursor-pointer bg-gradient-to-r from-earth-600 to-skygeo-600 hover:from-earth-500 hover:to-skygeo-500 text-white shadow-md';
+        finalIcon.textContent = '🏛️';
+        finalText.textContent = '解鎖臺灣大地變動檔案館（終極破關驗證）';
+
+        missingBox.classList.add('hidden');
+        if (gameState.finalUnlockedOpen) {
+          workbench.classList.remove('hidden');
+        }
+      } else {
+        statusTag.textContent = `尚差 ${total - done} 關可解鎖破關`;
+        statusTag.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white text-ambergeo-600 border border-ambergeo-200';
+
+        archiveSec.className = 'rounded-3xl border-2 p-5 sm:p-7 transition-all duration-300 bg-white border-slate-200 shadow-sm space-y-4';
+        lockBadge.textContent = `🔒 尚未解鎖 · 需完成全部 4 關`;
+        lockBadge.className = 'text-xs font-extrabold px-3 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200';
+        descText.textContent = `目前已完成 ${done} / 4 關。各關卡可自由挑選作答，但必須完成全部 4 關才能解鎖「終極破關：解鎖臺灣大地變動檔案館」。`;
+
+        finalBtn.className = 'px-5 py-3.5 rounded-2xl font-extrabold text-sm transition shrink-0 flex items-center justify-center gap-2 cursor-pointer bg-slate-200 hover:bg-slate-300 text-slate-700 border border-slate-300';
+        finalIcon.textContent = '🔒';
+        finalText.textContent = `終極破關：解鎖臺灣大地變動檔案館（${done}/4）`;
+
+        workbench.classList.add('hidden');
+      }
+    }
+
+    /**
+     * 渲染 4 個關卡徽章卡片（支援自由點擊任一關卡）
+     */
+    function renderLevelSelector() {
+      const grid = document.getElementById('levelSelectorGrid');
+      grid.innerHTML = '';
+
+      QUEST_LEVELS.forEach((lvl) => {
+        const isDone = gameState.completedLevels.has(lvl.id);
+        const isSelected = gameState.activeLevelId === lvl.id;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => selectQuestLevel(lvl.id);
+
+        let cls = 'border-slate-200 bg-slate-50/80 hover:border-earth-500 hover:bg-earth-50/50';
+        if (isDone && isSelected) {
+          cls = 'border-earth-600 bg-earth-50 ring-2 ring-earth-500/30';
+        } else if (isDone) {
+          cls = 'border-earth-400 bg-earth-50/60 hover:border-earth-600';
+        } else if (isSelected) {
+          cls = 'border-skygeo-500 bg-skygeo-50/70 ring-2 ring-skygeo-500/25';
+        }
+
+        btn.className = `text-left p-4 rounded-2xl border-2 transition-all flex flex-col justify-between gap-2.5 cursor-pointer ${cls}`;
+        btn.innerHTML = `
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-1.5">
+              <span class="text-lg">${lvl.icon}</span>
+              ${
+                isDone
+                  ? '<span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-earth-600 text-white">✓ 已完成</span>'
+                  : '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white text-slate-500 border border-slate-200">未完成</span>'
+              }
+            </div>
+            <div class="text-xs font-extrabold text-slate-900">${esc(lvl.badgeTitle)}</div>
+            <div class="text-[11px] text-slate-600 leading-snug">${esc(lvl.shortTopic)}</div>
+          </div>
+          <div class="pt-2 border-t border-slate-200/80 flex items-center justify-between text-[11px] font-bold">
+            <span class="text-slate-500">${esc(lvl.pagesRef.split('、')[0])}</span>
+            <span class="${isSelected ? 'text-skygeo-600' : 'text-earth-700'}">${isSelected ? '● 目前關卡' : '自由進入 ▸'}</span>
+          </div>
+        `;
+        grid.appendChild(btn);
+      });
+    }
+
+    /**
+     * 切換當前關卡
+     */
+    function selectQuestLevel(levelId) {
+      gameState.activeLevelId = levelId;
+      renderLevelSelector();
+      renderActiveQuestStage();
+    }
+
+    /**
+     * 標記關卡完成
+     */
+    function passQuestLevel(levelId, feedbackText) {
+      gameState.completedLevels.add(levelId);
+      renderLevelSelector();
+      refreshProgressAndArchive();
+
+      const fb = document.getElementById(`stageFeedback-${levelId}`);
+      if (fb) {
+        fb.className = 'p-4 rounded-2xl bg-earth-50 border-2 border-earth-400 text-earth-700 text-xs sm:text-sm font-semibold leading-relaxed';
+        fb.innerHTML = `<strong>🎉 關卡通關成功！</strong>${esc(feedbackText)}`;
+        fb.classList.remove('hidden');
+      }
+
+      notifyToast(`第 ${levelId.replace('q', '')} 關通關！目前已完成 ${gameState.completedLevels.size} / 4 關。`, 'success');
+    }
+
+    /**
+     * 顯示關卡作答回饋
+     */
+    function failQuestLevel(levelId, msg) {
+      const fb = document.getElementById(`stageFeedback-${levelId}`);
+      if (fb) {
+        fb.className = 'p-4 rounded-2xl bg-ambergeo-50 border-2 border-ambergeo-400 text-ambergeo-600 text-xs sm:text-sm font-semibold leading-relaxed';
+        fb.innerHTML = `<strong>🔍 再仔細觀察線索：</strong>${esc(msg)}`;
+        fb.classList.remove('hidden');
+      }
+      notifyToast(msg, 'warn');
+    }
+
+    /**
+     * 渲染當前選中關卡的專屬互動解謎介面
+     */
+    function renderActiveQuestStage() {
+      const lvl = QUEST_LEVELS.find(l => l.id === gameState.activeLevelId) || QUEST_LEVELS[0];
+      const container = document.getElementById('activeStageContainer');
+      const isDone = gameState.completedLevels.has(lvl.id);
+
+      let bodyHtml = '';
+      if (lvl.id === 'q1') bodyHtml = buildLevel1Html(isDone);
+      if (lvl.id === 'q2') bodyHtml = buildLevel2Html(isDone);
+      if (lvl.id === 'q3') bodyHtml = buildLevel3Html(isDone);
+      if (lvl.id === 'q4') bodyHtml = buildLevel4Html(isDone);
+
+      container.innerHTML = `
+        <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-xs font-extrabold px-3 py-1 rounded-full bg-earth-100 text-earth-700 border border-earth-200">
+                ${esc(lvl.pagesRef)}
+              </span>
+              ${
+                isDone
+                  ? '<span class="text-xs font-extrabold px-3 py-1 rounded-full bg-earth-600 text-white">✓ 本關已完成</span>'
+                  : '<span class="text-xs font-bold px-3 py-1 rounded-full bg-ambergeo-50 text-ambergeo-600 border border-ambergeo-200">待破解謎題</span>'
+              }
+            </div>
+            <h3 class="text-xl sm:text-2xl font-black text-slate-900 pt-1">${esc(lvl.title)}</h3>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${esc(lvl.intro)}</p>
+          </div>
+
+          <button type="button" onclick="toggleQuestHint('${lvl.id}')"
+            class="px-3.5 py-2 rounded-xl text-xs font-bold bg-skygeo-50 hover:bg-skygeo-100 text-skygeo-600 border border-skygeo-200 transition cursor-pointer shrink-0">
+            💡 探勘筆記提示
+          </button>
+        </div>
+
+        <div id="questHintBox-${lvl.id}" class="hidden p-4 rounded-2xl bg-skygeo-50 border border-skygeo-200 text-xs sm:text-sm text-slate-700 leading-relaxed">
+          <strong class="text-skygeo-600">📘 教材重點提示：</strong>${esc(lvl.hint)}
+        </div>
+
+        ${bodyHtml}
+
+        <div id="stageFeedback-${lvl.id}" class="${isDone ? '' : 'hidden'} p-4 rounded-2xl ${isDone ? 'bg-earth-50 border-2 border-earth-400 text-earth-700' : ''} text-xs sm:text-sm font-semibold leading-relaxed">
+          ${isDone ? `<strong>🎉 關卡通關成功！</strong>已完成「${esc(lvl.title)}」知識探勘。` : ''}
+        </div>
+      `;
+    }
+
+    function toggleQuestHint(levelId) {
+      const el = document.getElementById(`questHintBox-${levelId}`);
+      if (el) el.classList.toggle('hidden');
+    }
+
+    /**
+     * ==================== 第 1 關：流水與坡度實驗室 ====================
+     */
+    function buildLevel1Html() {
+      const slopeLabel = gameState.simSlope === 'steep' ? '較陡坡（模擬山區陡峭坡面）' : '較緩坡（模擬平緩坡面）';
+      const waterLabel = gameState.simWater === 'large' ? '水量大（如豪雨／颱風降雨）' : '水量小（如細雨／小水流）';
+
+      let erosionLevel = '中等侵蝕';
+      let transportNote = '砂石往低處移動，顆粒較小的砂石會被搬運、堆積在較遠或地勢較低處。';
+      let hazardAlert = '平緩或小水量時沖刷較溫和，但若持續降雨仍會使土堆高處砂石鬆動。';
+
+      if (gameState.simSlope === 'steep' && gameState.simWater === 'large') {
+        erosionLevel = '極強侵蝕與搬運（流失最快、數量最多）';
+        transportNote = '坡度陡加上水量大，上方石頭與泥沙流失最快、數量最多，小土堆高度明顯改變；顆粒小的砂石被搬運到更遠處。';
+        hazardAlert = '⚠️ 野外若遇連續大雨或颱風，陡坡與暴漲溪水容易引發「土石流」或「溪邊建築物地基土石被掏空」災害！';
+      } else if (gameState.simSlope === 'steep' && gameState.simWater === 'small') {
+        erosionLevel = '較明顯侵蝕（較緩坡強）';
+        transportNote = '較陡坡面比較緩坡面更容易使上方石頭、泥沙減少與移動，細小顆粒往低處沉積。';
+        hazardAlert = '💡 比較小土堆實驗：相同水量下，較陡坡的侵蝕與搬運比較緩坡明顯。';
+      } else if (gameState.simSlope === 'gentle' && gameState.simWater === 'large') {
+        erosionLevel = '水量大帶動搬運與堆積';
+        transportNote = '雖然坡度較緩，但水量大仍會沖刷並搬運泥沙、石頭至土堆低處沉積。';
+        hazardAlert = '💡 水量變大時，搬運能力增強，泥沙與小石頭會往地勢較低處堆積。';
+      }
+
+      return `
+        <!-- 互動模擬器：切換較緩坡/較陡坡 與 水量大小 -->
+        <div class="p-4 sm:p-5 rounded-2xl bg-earth-50/70 border border-earth-200 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h4 class="text-sm sm:text-base font-extrabold text-slate-900">
+              🧪 互動實驗台：模擬流水對坡度的影響（習作 P.28、課本 P.74～75）
+            </h4>
+            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-white text-earth-700 border border-earth-200">
+              即時觀察沖刷結果
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="space-y-1.5">
+              <div class="text-xs font-bold text-slate-700">1. 選擇土堆坡度：</div>
+              <div class="flex gap-2">
+                <button type="button" onclick="setSimParam('slope', 'gentle')"
+                  class="flex-1 py-2 px-3 rounded-xl text-xs font-extrabold border transition cursor-pointer ${gameState.simSlope === 'gentle' ? 'bg-earth-600 text-white border-earth-600' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'}">
+                  較緩坡
+                </button>
+                <button type="button" onclick="setSimParam('slope', 'steep')"
+                  class="flex-1 py-2 px-3 rounded-xl text-xs font-extrabold border transition cursor-pointer ${gameState.simSlope === 'steep' ? 'bg-earth-600 text-white border-earth-600' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'}">
+                  較陡坡
+                </button>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="text-xs font-bold text-slate-700">2. 選擇澆水水量：</div>
+              <div class="flex gap-2">
+                <button type="button" onclick="setSimParam('water', 'small')"
+                  class="flex-1 py-2 px-3 rounded-xl text-xs font-extrabold border transition cursor-pointer ${gameState.simWater === 'small' ? 'bg-skygeo-600 text-white border-skygeo-600' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'}">
+                  水量較小
+                </button>
+                <button type="button" onclick="setSimParam('water', 'large')"
+                  class="flex-1 py-2 px-3 rounded-xl text-xs font-extrabold border transition cursor-pointer ${gameState.simWater === 'large' ? 'bg-skygeo-600 text-white border-skygeo-600' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'}">
+                  水量較大
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 border border-earth-200/90 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs sm:text-sm">
+            <div>
+              <div class="text-[11px] font-bold text-slate-400">目前實驗條件</div>
+              <div class="font-bold text-slate-900 mt-0.5">${esc(slopeLabel)}</div>
+              <div class="text-slate-600">${esc(waterLabel)}</div>
+            </div>
+            <div>
+              <div class="text-[11px] font-bold text-earth-700">侵蝕與搬運變化</div>
+              <div class="font-bold text-earth-700 mt-0.5">${esc(erosionLevel)}</div>
+              <p class="text-xs text-slate-600 mt-1 leading-relaxed">${esc(transportNote)}</p>
+            </div>
+            <div>
+              <div class="text-[11px] font-bold text-ambergeo-600">野外地景與災害聯想</div>
+              <p class="text-xs text-slate-700 mt-1 leading-relaxed">${esc(hazardAlert)}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3 題探勘問答（含流水作用、地景成因與災害應對） -->
+        <div class="space-y-4">
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+            <p class="text-xs sm:text-sm font-extrabold text-slate-900">
+              問題 1（坡度與堆積作用）：當水量愈大且坡度愈陡時，下列哪一項觀察結果正確？
+            </p>
+            <div class="space-y-1.5 text-xs sm:text-sm">
+              <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 cursor-pointer">
+                <input type="radio" name="l1q1" value="a" />
+                <span>土堆上方砂石流失較慢，且顆粒愈大的石頭通常被沖到愈遠的地方</span>
+              </label>
+              <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 cursor-pointer">
+                <input type="radio" name="l1q1" value="b" />
+                <span>流水的侵蝕與搬運愈強，泥土、砂石被搬運到地勢較低處，且顆粒愈小的砂石會被搬運、堆積在愈遠的位置</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+            <p class="text-xs sm:text-sm font-extrabold text-slate-900">
+              問題 2（特殊地景成因）：教材中提到的「基隆河壺穴」、「十分瀑布（簾幕式瀑布）」與「田寮月世界溝紋」，主要與哪一種作用有關？
+            </p>
+            <div class="space-y-1.5 text-xs sm:text-sm">
+              <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 cursor-pointer">
+                <input type="radio" name="l1q2" value="a" />
+                <span>流水長期侵蝕作用（如砂石在河床產生漩渦形成壺穴、堅硬岩層形成簾幕式瀑布、水流侵蝕形成溝紋）</span>
+              </label>
+              <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 cursor-pointer">
+                <input type="radio" name="l1q2" value="b" />
+                <span>完全由海浪拍打海岸岩壁形成的海蝕地形</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+            <p class="text-xs sm:text-sm font-extrabold text-slate-900">
+              問題 3（豪雨災害判斷）：連續大雨或颱風來襲時，山區與溪流邊可能出現哪些破壞與災害？
+            </p>
+            <div class="space-y-1.5 text-xs sm:text-sm">
+              <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 cursor-pointer">
+                <input type="radio" name="l1q3" value="a" />
+                <span>可能發生土石流覆蓋山路，或溪水暴漲使溪邊建築物地基土石被掏空而倒塌</span>
+              </label>
+              <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 cursor-pointer">
+                <input type="radio" name="l1q3" value="b" />
+                <span>大雨只會讓山區岩石瞬間變成金剛石，不會造成任何地基或道路災害</span>
+              </label>
+            </div>
+          </div>
+
+          <button type="button" onclick="checkLevel1()"
+            class="px-5 py-3 rounded-xl bg-earth-600 hover:bg-earth-500 text-white font-extrabold text-sm shadow transition cursor-pointer">
+            提交第 1 關探勘解答
+          </button>
+        </div>
+      `;
+    }
+
+    function setSimParam(kind, val) {
+      if (kind === 'slope') gameState.simSlope = val;
+      if (kind === 'water') gameState.simWater = val;
+      renderActiveQuestStage();
+    }
+
+    function checkLevel1() {
+      const a1 = document.querySelector('input[name="l1q1"]:checked')?.value;
+      const a2 = document.querySelector('input[name="l1q2"]:checked')?.value;
+      const a3 = document.querySelector('input[name="l1q3"]:checked')?.value;
+
+      if (!a1 || !a2 || !a3) {
+        notifyToast('請先完成第 1 關的 3 題選擇後再提交！', 'warn');
+        return;
+      }
+
+      if (a1 === 'b' && a2 === 'a' && a3 === 'a') {
+        passQuestLevel(
+          'q1',
+          '坡度愈陡、水量愈大，侵蝕與搬運愈強；顆粒較小的砂石會被搬運、堆積到愈遠處，而長期流水侵蝕會形成壺穴、瀑布與溝紋，豪雨則可能釀成土石流或地基掏空！'
+        );
+      } else {
+        failQuestLevel(
+          'q1',
+          '部分題目選項不正確，請對照實驗台結果與課本 P.70～75 流水作用說明後重新作答。'
+        );
+      }
+    }
+
+    /**
+     * ==================== 第 2 關：河道與海岸地貌巡禮 ====================
+     */
+    function buildLevel2Html() {
+      return `
+        <div class="space-y-5">
+          <!-- 區塊 A：河流上中下游與曲流特徵配對 -->
+          <div class="p-4 sm:p-5 rounded-2xl bg-skygeo-50/70 border border-skygeo-200 space-y-3">
+            <h4 class="text-sm sm:text-base font-extrabold text-slate-900">
+              A. 河流上、中、下游與曲流特徵配對（課本 P.76～79、拉頁、習作 P.29～30）
+            </h4>
+            <div class="space-y-2.5 text-xs sm:text-sm">
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-white p-3 rounded-xl border border-skygeo-100">
+                <div class="sm:col-span-5 font-bold text-slate-800">河流上游（如大漢溪上游）</div>
+                <div class="sm:col-span-7">
+                  <select id="l2RiverUp" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 cursor-pointer">
+                    <option value="">-- 選擇上游特徵 --</option>
+                    <option value="up">地勢陡峭、水流湍急、河道狹窄，以侵蝕為主，常見 V 字谷、瀑布與大型石頭</option>
+                    <option value="mid">地勢漸低、水流變緩、河道彎曲，搬運明顯並有侵蝕與堆積，常見鵝卵石</option>
+                    <option value="down">地勢平緩、水流緩慢、河面寬廣，以堆積為主，常見泥沙淤積與三角洲</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-white p-3 rounded-xl border border-skygeo-100">
+                <div class="sm:col-span-5 font-bold text-slate-800">河流中游與下游</div>
+                <div class="sm:col-span-7">
+                  <select id="l2RiverMidDown" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 cursor-pointer">
+                    <option value="">-- 選擇中下游特徵 --</option>
+                    <option value="wrong">上游堆積最多，下游水流最湍急且多大型石頭</option>
+                    <option value="right">中游水流變緩、河道彎曲、河邊多鵝卵石；下游地勢平緩、水流緩慢、以堆積為主且多泥沙與三角洲</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-white p-3 rounded-xl border border-skygeo-100">
+                <div class="sm:col-span-5 font-bold text-slate-800">河川曲流（凹岸、凸岸與牛軛湖）</div>
+                <div class="sm:col-span-7">
+                  <select id="l2Meander" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 cursor-pointer">
+                    <option value="">-- 選擇曲流變化 --</option>
+                    <option value="right">凹岸水流較急、侵蝕作用強使河岸後退；凸岸水流較緩、堆積作用強形成凸出河岸；曲流頸切穿淤塞可形成牛軛湖</option>
+                    <option value="wrong">凸岸侵蝕作用最強、凹岸堆積作用最強，不會形成牛軛湖</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 區塊 B：海岸地形分類（海蝕地形 vs. 海積地形） -->
+          <div class="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+            <h4 class="text-sm sm:text-base font-extrabold text-slate-900">
+              B. 海岸地形分類：海蝕地形 vs. 海積地形（課本 P.80～81、拉頁、習作 P.31）
+            </h4>
+            <p class="text-xs text-slate-600">
+              請為下列 4 種海岸地形選擇正確的形成主因（<strong>海蝕地形</strong>：海水侵蝕、岩體被海浪切斷；<strong>海積地形</strong>：海水或海流搬運、堆積砂石形成）：
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+              <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-1.5">
+                <div class="font-bold text-slate-800">1. 海蝕崖、海蝕平臺、海蝕溝、海蝕拱門（如鼻頭角、老梅綠石槽、鯨魚洞）</div>
+                <select id="l2CoastErosion" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 cursor-pointer">
+                  <option value="">-- 請選擇 --</option>
+                  <option value="erosion">海蝕地形</option>
+                  <option value="deposition">海積地形</option>
+                </select>
+              </div>
+
+              <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-1.5">
+                <div class="font-bold text-slate-800">2. 沙灘、礫石灘、沙洲、沙嘴（如曾文溪出海口沙洲、七星潭礫石灘、吉貝沙嘴）</div>
+                <select id="l2CoastDeposition" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 cursor-pointer">
+                  <option value="">-- 請選擇 --</option>
+                  <option value="erosion">海蝕地形</option>
+                  <option value="deposition">海積地形</option>
+                </select>
+              </div>
+
+              <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-1.5">
+                <div class="font-bold text-slate-800">3. 海浪長期沖刷「海蝕崖」使其逐漸後退，形成與海平面高度接近的地形是？</div>
+                <select id="l2Platform" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 cursor-pointer">
+                  <option value="">-- 請選擇 --</option>
+                  <option value="platform">海蝕平臺</option>
+                  <option value="sandbar">沙洲</option>
+                </select>
+              </div>
+
+              <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-1.5">
+                <div class="font-bold text-slate-800">4. 曲流被侵蝕久了以後，曲流頸被切穿、舊河道淤塞形成的半月形湖泊是？</div>
+                <select id="l2Oxbow" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 cursor-pointer">
+                  <option value="">-- 請選擇 --</option>
+                  <option value="oxbow">牛軛湖</option>
+                  <option value="cliff">海蝕崖</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <button type="button" onclick="checkLevel2()"
+            class="px-5 py-3 rounded-xl bg-skygeo-600 hover:bg-skygeo-500 text-white font-extrabold text-sm shadow transition cursor-pointer">
+            提交第 2 關水岸地貌解答
+          </button>
+        </div>
+      `;
+    }
+
+    function checkLevel2() {
+      const v1 = document.getElementById('l2RiverUp')?.value;
+      const v2 = document.getElementById('l2RiverMidDown')?.value;
+      const v3 = document.getElementById('l2Meander')?.value;
+      const v4 = document.getElementById('l2CoastErosion')?.value;
+      const v5 = document.getElementById('l2CoastDeposition')?.value;
+      const v6 = document.getElementById('l2Platform')?.value;
+      const v7 = document.getElementById('l2Oxbow')?.value;
+
+      if (!v1 || !v2 || !v3 || !v4 || !v5 || !v6 || !v7) {
+        notifyToast('請先完成第 2 關所有河道與海岸地形選項再提交！', 'warn');
+        return;
+      }
+
+      if (v1 === 'up' && v2 === 'right' && v3 === 'right' && v4 === 'erosion' && v5 === 'deposition' && v6 === 'platform' && v7 === 'oxbow') {
+        passQuestLevel(
+          'q2',
+          '從上游大型石頭、中游鵝卵石與曲流凹岸侵蝕/凸岸堆積，到下游泥沙與三角洲，以及海蝕地形與海積地形的差異，你已完整掌握水岸地貌線索！'
+        );
+      } else {
+        failQuestLevel(
+          'q2',
+          '有部分河段、曲流或海蝕／海積地形配對尚未正確，請參考課本 P.76～81 與拉頁再檢查一次。'
+        );
+      }
+    }
+
+    /**
+     * ==================== 第 3 關：岩石、礦物與土壤密碼 ====================
+     */
+    function buildLevel3Html() {
+      const pairData = {
+        quartz_talc: {
+          nameA: '石英',
+          nameB: '滑石',
+          resultA: '無凹痕（X）',
+          resultB: '出現凹痕／粉末（○）',
+          conclusion: '石英比滑石硬（石英硬度大於滑石；莫氏硬度中滑石為 1、石英為 7）。表面被刻劃出凹痕或粉末者，表示硬度較小。'
+        },
+        coin_talc: {
+          nameA: '壹圓硬幣',
+          nameB: '滑石',
+          resultA: '無凹痕（X）',
+          resultB: '出現凹痕／粉末（○）',
+          conclusion: '壹圓硬幣可在較軟的滑石表面留下刻劃痕跡，顯示滑石硬度較小。'
+        },
+        quartz_coin: {
+          nameA: '石英',
+          nameB: '壹圓硬幣',
+          resultA: '無凹痕（X）',
+          resultB: '出現凹痕／刮痕（○）',
+          conclusion: '石英硬度高於壹圓硬幣，刻劃時石英不易留凹痕，而硬度較小者會留下痕跡。'
+        }
+      };
+
+      const curPair = pairData[gameState.scratchPair] || pairData.quartz_talc;
+
+      return `
+        <div class="space-y-5">
+          <!-- 虛擬礦物刻劃比大小實驗 -->
+          <div class="p-4 sm:p-5 rounded-2xl bg-ambergeo-50/75 border border-ambergeo-200 space-y-3">
+            <h4 class="text-sm sm:text-base font-extrabold text-slate-900">
+              🔬 虛擬礦物刻劃硬度實驗（課本 P.88～89、習作 P.33）
+            </h4>
+            <p class="text-xs text-slate-600">
+              選擇一組刻劃實驗，觀察哪一方會留下凹痕／粉末（硬度較小）：
+            </p>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="setScratchPair('quartz_talc')"
+                class="px-3.5 py-2 rounded-xl text-xs font-extrabold border cursor-pointer ${gameState.scratchPair === 'quartz_talc' ? 'bg-ambergeo-600 text-white border-ambergeo-600' : 'bg-white text-slate-700 border-slate-300'}">
+                石英 × 滑石
+              </button>
+              <button type="button" onclick="setScratchPair('coin_talc')"
+                class="px-3.5 py-2 rounded-xl text-xs font-extrabold border cursor-pointer ${gameState.scratchPair === 'coin_talc' ? 'bg-ambergeo-600 text-white border-ambergeo-600' : 'bg-white text-slate-700 border-slate-300'}">
+                壹圓硬幣 × 滑石
+              </button>
+              <button type="button" onclick="setScratchPair('quartz_coin')"
+                class="px-3.5 py-2 rounded-xl text-xs font-extrabold border cursor-pointer ${gameState.scratchPair === 'quartz_coin' ? 'bg-ambergeo-600 text-white border-ambergeo-600' : 'bg-white text-slate-700 border-slate-300'}">
+                石英 × 壹圓硬幣
+              </button>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 border border-ambergeo-200 text-xs sm:text-sm space-y-2">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                  <span class="font-bold text-slate-900">${esc(curPair.nameA)}：</span>
+                  <span class="text-slate-700">${esc(curPair.resultA)}</span>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                  <span class="font-bold text-slate-900">${esc(curPair.nameB)}：</span>
+                  <span class="text-slate-700">${esc(curPair.resultB)}</span>
+                </div>
+              </div>
+              <p class="text-xs text-ambergeo-600 font-semibold leading-relaxed">
+                實驗推論：${esc(curPair.conclusion)}
+              </p>
+            </div>
+          </div>
+
+          <!-- 岩石成因、生活應用與土壤組成問答 -->
+          <div class="space-y-4">
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+              <p class="text-xs sm:text-sm font-extrabold text-slate-900">
+                問題 1（岩石與礦物組成、成因）：下列關於岩石與礦物的敘述，哪一項正確？
+              </p>
+              <div class="space-y-1.5 text-xs sm:text-sm">
+                <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 cursor-pointer">
+                  <input type="radio" name="l3q1" value="a" class="mt-1" />
+                  <span>岩石是由一種或一種以上的礦物組成；依成因分為火成岩（如花崗岩、玄武岩）、沉積岩（如石灰岩、砂岩、頁岩）與變質岩（如大理岩、板岩）。</span>
+                </label>
+                <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 cursor-pointer">
+                  <input type="radio" name="l3q1" value="b" class="mt-1" />
+                  <span>礦物是由兩種以上的岩石組成，且花崗岩主要只由方解石組成。</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+              <p class="text-xs sm:text-sm font-extrabold text-slate-900">
+                問題 2（生活應用）：請為下列材料挑選正確的用途配對：
+              </p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs sm:text-sm">
+                <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-1">
+                  <div class="font-bold text-slate-800">石灰岩 / 石墨</div>
+                  <select id="l3Use1" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 cursor-pointer">
+                    <option value="">-- 選擇用途 --</option>
+                    <option value="right">石灰岩可作水泥主要材料；石墨顏色黑、硬度小可作鉛筆筆心</option>
+                    <option value="wrong">石灰岩可作鉛筆筆心；石墨是製作火藥的主要原料</option>
+                  </select>
+                </div>
+                <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-1">
+                  <div class="font-bold text-slate-800">硫磺 / 板岩與石英</div>
+                  <select id="l3Use2" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 cursor-pointer">
+                    <option value="">-- 選擇用途 --</option>
+                    <option value="wrong">硫磺用來蓋石板屋；板岩容易燃燒用來做煙火</option>
+                    <option value="right">硫磺易燃可作火藥原料；板岩可作石板屋，結晶良好的石英（水晶）可作飾品或地磚</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+              <p class="text-xs sm:text-sm font-extrabold text-slate-900">
+                問題 3（風化與土壤）：下列哪一項最正確描述岩石風化與土壤的形成及功能？
+              </p>
+              <div class="space-y-1.5 text-xs sm:text-sm">
+                <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 cursor-pointer">
+                  <input type="radio" name="l3q3" value="a" class="mt-1" />
+                  <span>陽光、空氣、水、生物活動與冷熱變化會使岩石風化碎裂；土壤是由風化岩石碎屑與動植物遺體腐化分解物質混合而成，能提供植物養分與生物棲息空間。</span>
+                </label>
+                <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 cursor-pointer">
+                  <input type="radio" name="l3q3" value="b" class="mt-1" />
+                  <span>土壤只包含岩石碎屑，不含任何動植物腐化分解物質，對生物生存沒有幫助。</span>
+                </label>
+              </div>
+            </div>
+
+            <button type="button" onclick="checkLevel3()"
+              class="px-5 py-3 rounded-xl bg-ambergeo-600 hover:bg-ambergeo-500 text-white font-extrabold text-sm shadow transition cursor-pointer">
+              提交第 3 關岩石與土壤解答
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function setScratchPair(pairKey) {
+      gameState.scratchPair = pairKey;
+      renderActiveQuestStage();
+    }
+
+    function checkLevel3() {
+      const q1 = document.querySelector('input[name="l3q1"]:checked')?.value;
+      const u1 = document.getElementById('l3Use1')?.value;
+      const u2 = document.getElementById('l3Use2')?.value;
+      const q3 = document.querySelector('input[name="l3q3"]:checked')?.value;
+
+      if (!q1 || !u1 || !u2 || !q3) {
+        notifyToast('請先完成第 3 關所有題目與配對再提交！', 'warn');
+        return;
+      }
+
+      if (q1 === 'a' && u1 === 'right' && u2 === 'right' && q3 === 'a') {
+        passQuestLevel(
+          'q3',
+          '你已掌握岩石與礦物組成及成因、互相刻劃硬度比較、生活用途，以及風化作用與土壤對生物的重要性！'
+        );
+      } else {
+        failQuestLevel(
+          'q3',
+          '有題目尚未完全正確，請對照刻劃實驗、生活應用與課本 P.84～93 內容再試一次。'
+        );
+      }
+    }
+
+    /**
+     * ==================== 第 4 關：地層中的遠古密碼——化石 ====================
+     */
+    function buildLevel4Html() {
+      return `
+        <div class="space-y-4">
+          <div class="p-4 rounded-2xl bg-indigo-50/60 border border-indigo-200 space-y-2">
+            <p class="text-xs sm:text-sm font-extrabold text-slate-900">
+              線索 1（化石定義與類型）：什麼是化石？教材中將化石分為哪兩大類？
+            </p>
+            <div class="space-y-1.5 text-xs sm:text-sm">
+              <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 cursor-pointer">
+                <input type="radio" name="l4q1" value="a" class="mt-1" />
+                <span>化石是遠古時代生物遺留在沉積岩中的遺骸或活動痕跡，主要分為「實體化石」（如骨骼、外殼、枝葉經石化作用保留）與「生痕化石」（如模體、鑄型、軟體印痕或生物活動痕跡）。</span>
+              </label>
+              <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 cursor-pointer">
+                <input type="radio" name="l4q1" value="b" class="mt-1" />
+                <span>化石是現代剛掉落的樹葉或人工雕刻的石頭，只存在於火成岩中。</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+            <p class="text-xs sm:text-sm font-extrabold text-slate-900">
+              線索 2（山壁扇貝化石推理）：扇貝是海中的生物，如果在山壁上找到扇貝化石，最可能推測什麼？
+            </p>
+            <div class="space-y-1.5 text-xs sm:text-sm">
+              <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 cursor-pointer">
+                <input type="radio" name="l4q2" value="a" class="mt-1" />
+                <span>古時候，這座山壁所在的地層可能是在海裡，後來經過地層變動才隆起成為山壁。</span>
+              </label>
+              <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 cursor-pointer">
+                <input type="radio" name="l4q2" value="b" class="mt-1" />
+                <span>扇貝是一種礦物，且古時候扇貝就長在乾燥的山壁上。</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+            <p class="text-xs sm:text-sm font-extrabold text-slate-900">
+              線索 3（臺灣地史與化石價值）：臺南左鎮菜寮溪出土古象、古鹿等陸相生物化石與貝殼、魚類等海相化石，這些化石證據與研究化石的幫助為何？
+            </p>
+            <div class="space-y-1.5 text-xs sm:text-sm">
+              <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 cursor-pointer">
+                <input type="radio" name="l4q3" value="a" class="mt-1" />
+                <span>研究化石可了解古生物外形、習性、生命過程與地層變動、年代與演化；菜寮溪的化石種類可作為判斷臺灣過去曾與古老中國大陸陸地相連的證據之一，是珍貴資產應珍惜保護。</span>
+              </label>
+              <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 cursor-pointer">
+                <input type="radio" name="l4q3" value="b" class="mt-1" />
+                <span>化石只能證明臺灣從未發生過地層變動，且隨意敲鑿採集不會影響科學研究。</span>
+              </label>
+            </div>
+          </div>
+
+          <button type="button" onclick="checkLevel4()"
+            class="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-sm shadow transition cursor-pointer">
+            提交第 4 關遠古化石解答
+          </button>
+        </div>
+      `;
+    }
+
+    function checkLevel4() {
+      const q1 = document.querySelector('input[name="l4q1"]:checked')?.value;
+      const q2 = document.querySelector('input[name="l4q2"]:checked')?.value;
+      const q3 = document.querySelector('input[name="l4q3"]:checked')?.value;
+
+      if (!q1 || !q2 || !q3) {
+        notifyToast('請先完成第 4 關的 3 題線索判讀再提交！', 'warn');
+        return;
+      }
+
+      if (q1 === 'a' && q2 === 'a' && q3 === 'a') {
+        passQuestLevel(
+          'q4',
+          '你成功解開沉積岩中的化石密碼！能辨識實體化石與生痕化石，並從扇貝化石與菜寮溪化石推論古環境與臺灣地史變遷。'
+        );
+      } else {
+        failQuestLevel(
+          'q4',
+          '線索判讀尚未完全正確，請對照課本 P.94～95 與習作 P.36～37、P.39 內容再確認一次。'
+        );
+      }
+    }
+
+    /**
+     * ==================== 終極破關驗證：解鎖臺灣大地變動檔案館 ====================
+     */
+    function handleOpenFinalVerification() {
+      const done = gameState.completedLevels.size;
+      const total = QUEST_LEVELS.length;
+
+      if (done < total) {
+        const missing = QUEST_LEVELS.filter(l => !gameState.completedLevels.has(l.id));
+        const box = document.getElementById('missingLevelsBox');
+        const jumpButtons = missing
+          .map(m => `
+            <button type="button" onclick="selectQuestLevel('${m.id}')"
+              class="px-3 py-1.5 rounded-xl bg-white hover:bg-ambergeo-100 text-ambergeo-600 border border-ambergeo-300 text-xs font-extrabold transition cursor-pointer">
+              前往 ${esc(m.badgeTitle)} ▸
+            </button>
+          `)
+          .join('');
+
+        box.innerHTML = `
+          <div class="font-extrabold">
+            ⛔ 尚未達到終極破關門檻（目前 ${done} / 4 關）！還缺少以下 ${missing.length} 個關卡：
+          </div>
+          <div class="flex flex-wrap gap-2">${jumpButtons}</div>
+        `;
+        box.classList.remove('hidden');
+        notifyToast(`還差 ${total - done} 個關卡尚未完成，全部完成後才能解鎖檔案館！`, 'warn');
+        return;
+      }
+
+      gameState.finalUnlockedOpen = true;
+      const workbench = document.getElementById('finalVerificationWorkbench');
+      workbench.classList.remove('hidden');
+      workbench.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      notifyToast('4 關全數完成！請完成兩項綜合大地線索驗證以領取認證。', 'success');
+    }
+
+    function submitFinalVerification() {
+      const c1 = document.getElementById('finalClue1Select')?.value;
+      const c2 = document.getElementById('finalClue2Select')?.value;
+      const fb = document.getElementById('finalVerifyFeedback');
+
+      if (!c1 || !c2) {
+        fb.className = 'text-xs sm:text-sm font-bold text-ambergeo-600';
+        fb.textContent = '請先完成線索 A 與線索 B 的選擇！';
+        notifyToast('請先選擇線索 A 與線索 B 的答案。', 'warn');
+        return;
+      }
+
+      if (c1 === 'correct' && c2 === 'correct') {
+        gameState.certificateEarned = true;
+        fb.className = 'text-xs sm:text-sm font-extrabold text-earth-700';
+        fb.textContent = '✅ 驗證通過！臺灣大地變動檔案館與探勘認證證書已解鎖！';
+        const cert = document.getElementById('archiveCertificateCard');
+        cert.classList.remove('hidden');
+        cert.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        notifyToast('恭喜完成終極破關驗證，獲得「大地變動探勘認證」！', 'success');
+      } else {
+        fb.className = 'text-xs sm:text-sm font-bold text-ambergeo-600';
+        fb.textContent = '線索尚未完全吻合，請再核對一次曲流、海岸地形與岩石、土壤、化石的重點。';
+        notifyToast('綜合線索尚未完全正確，請再檢查一次選項。', 'warn');
+      }
+    }
+
+    /**
+     * 重置所有探勘進度
+     */
+    function resetAllProgress() {
+      gameState.completedLevels.clear();
+      gameState.finalUnlockedOpen = false;
+      gameState.certificateEarned = false;
+      gameState.activeLevelId = 'q1';
+      document.getElementById('archiveCertificateCard')?.classList.add('hidden');
+      const fb = document.getElementById('finalVerifyFeedback');
+      if (fb) fb.textContent = '';
+
+      renderLevelSelector();
+      renderActiveQuestStage();
+      refreshProgressAndArchive();
+      notifyToast('已重置所有探勘進度，4 個關卡皆可重新自由挑戰！', 'info');
+    }
+
+    /**
+     * 切換 Agent 設計與教材對照檢視面板
+     */
+    function toggleAgentInspectPanel(forceClose = false) {
+      const panel = document.getElementById('agentInspectPanel');
+      const btnText = document.getElementById('agentPanelBtnText');
+      if (forceClose) {
+        panel.classList.add('hidden');
+        btnText.textContent = 'Agent 設計與教材對照檢視面板';
+        return;
+      }
+      const isHidden = panel.classList.contains('hidden');
+      if (isHidden) {
+        panel.classList.remove('hidden');
+        btnText.textContent = '隱藏 Agent 對照面板';
+      } else {
+        panel.classList.add('hidden');
+        btnText.textContent = 'Agent 設計與教材對照檢視面板';
+      }
+    }
+
+    /**
+     * 初始化遊戲
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      renderLevelSelector();
+      renderActiveQuestStage();
+      refreshProgressAndArchive();
+
+      document.getElementById('btnToggleAgentPanel').addEventListener('click', () => toggleAgentInspectPanel(false));
+      document.getElementById('btnCloseAgentPanel').addEventListener('click', () => toggleAgentInspectPanel(true));
+      document.getElementById('btnResetAll').addEventListener('click', resetAllProgress);
+      document.getElementById('btnOpenFinalVerification').addEventListener('click', handleOpenFinalVerification);
+      document.getElementById('btnSubmitFinalVerification').addEventListener('click', submitFinalVerification);
+    });
+  </script>
+</body>
+</html>
